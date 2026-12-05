@@ -11,11 +11,11 @@ const ESTADO_LABELS = {
 };
 
 const ESTADO_CLASS = {
-  pendiente: 'badge badge-gray',
-  primerrecordatorio: 'badge badge-amber',
-  segundorecordatorio: 'badge badge-orange',
-  desactivado: 'badge badge-red',
-  pagado: 'badge badge-green',
+  pendiente: 'badge badge-neutral',
+  primerrecordatorio: 'badge badge-stone',
+  segundorecordatorio: 'badge badge-slate',
+  desactivado: 'badge badge-dark',
+  pagado: 'badge badge-accent',
 };
 
 function formatMoney(n) {
@@ -91,115 +91,137 @@ export default function App() {
   return (
     <div className="page">
       <header className="header">
-        <div>
-          <h1>Recordatorios de facturas</h1>
-          <p className="subtitle">Monolegal · Panel de gestion de cobranza</p>
-        </div>
+        <div className="brand">Monolegal</div>
         <div className="header-actions">
           <button className="btn-secondary" onClick={() => setShowSettings(true)}>
+            <span className="btn-icon" aria-hidden="true">✉</span>
             Configurar correo
           </button>
           <button className="btn-primary" onClick={handleRun} disabled={running}>
+            <span className="btn-icon" aria-hidden="true">▶</span>
             {running ? 'Ejecutando…' : 'Ejecutar proceso de recordatorios'}
           </button>
         </div>
       </header>
 
-      {showSettings && <EmailSettings onClose={() => setShowSettings(false)} />}
+      <main className="content">
+        {showSettings && <EmailSettings onClose={() => setShowSettings(false)} />}
 
-      {error && <div className="alert-error">{error}</div>}
+        {error && <div className="alert-error">{error}</div>}
 
-      <section className="cards">
-        {Object.keys(ESTADO_LABELS).map((estado) => (
-          <div className="card" key={estado}>
-            <span className={ESTADO_CLASS[estado]}>{ESTADO_LABELS[estado]}</span>
-            <strong>{resumenMap[estado]?.total ?? 0}</strong>
-            <small>{formatMoney(resumenMap[estado]?.monto ?? 0)}</small>
-          </div>
-        ))}
-      </section>
-
-      {log && (
-        <section className="log">
-          <h2>Resultado del ultimo proceso ({log.procesadas} factura(s) procesada(s))</h2>
-          {log.resultados.length === 0 && <p>No habia facturas en primer o segundo recordatorio.</p>}
-          <ul>
-            {log.resultados.map((r) => (
-              <li key={r.facturaId} className={r.exito ? 'log-ok' : 'log-error'}>
-                {r.exito ? (
-                  <>
-                    Factura <b>{r.numero}</b> de <b>{r.cliente}</b>: correo "{r.asuntoCorreo}" enviado a {r.email}
-                    {r.simulado ? ' (modo simulado, SMTP no configurado)' : ''} · estado {ESTADO_LABELS[r.estadoAnterior]} →{' '}
-                    {ESTADO_LABELS[r.estadoNuevo]}
-                  </>
-                ) : (
-                  <>
-                    Error en factura <b>{r.numero}</b> de <b>{r.cliente}</b>: {r.error}
-                  </>
-                )}
-              </li>
-            ))}
-          </ul>
+        <section className="page-heading">
+          <h1>Recordatorios de Facturas</h1>
+          <p className="subtitle">
+            Gestión centralizada de cobranza y seguimiento de avisos automáticos para facturas pendientes.
+          </p>
         </section>
-      )}
 
-      <section className="filters">
-        <select value={filtroCliente} onChange={(e) => setFiltroCliente(e.target.value)}>
-          <option value="">Todos los clientes</option>
-          {clients.map((c) => (
-            <option key={c._id} value={c._id}>
-              {c.nombre}
-            </option>
+        <section className="cards">
+          {Object.keys(ESTADO_LABELS).map((estado) => (
+            <div className={`card${estado === 'pagado' ? ' card-accent' : ''}`} key={estado}>
+              <div className="card-top">
+                <span className={ESTADO_CLASS[estado]}>{ESTADO_LABELS[estado]}</span>
+                <span className="card-count">
+                  {resumenMap[estado]?.total ?? 0} {(resumenMap[estado]?.total ?? 0) === 1 ? 'factura' : 'facturas'}
+                </span>
+              </div>
+              <strong className="card-amount">{formatMoney(resumenMap[estado]?.monto ?? 0)}</strong>
+            </div>
           ))}
-        </select>
-        <select value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value)}>
-          <option value="">Todos los estados</option>
-          {Object.entries(ESTADO_LABELS).map(([valor, label]) => (
-            <option key={valor} value={valor}>
-              {label}
-            </option>
-          ))}
-        </select>
-        <button className="btn-secondary" onClick={loadAll} disabled={loading}>
-          Refrescar
-        </button>
-      </section>
+        </section>
 
-      <section className="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Factura</th>
-              <th>Cliente</th>
-              <th>Email</th>
-              <th>Monto</th>
-              <th>Vencimiento</th>
-              <th>Estado</th>
-            </tr>
-          </thead>
-          <tbody>
-            {facturasFiltradas.map((f) => (
-              <tr key={f._id}>
-                <td>{f.numero}</td>
-                <td>{f.cliente?.nombre}</td>
-                <td>{f.cliente?.email}</td>
-                <td>{formatMoney(f.monto)}</td>
-                <td>{formatDate(f.fechaVencimiento)}</td>
-                <td>
-                  <span className={ESTADO_CLASS[f.estado]}>{ESTADO_LABELS[f.estado]}</span>
-                </td>
-              </tr>
-            ))}
-            {facturasFiltradas.length === 0 && (
+        {log && (
+          <section className="log">
+            <div className="log-head">
+              <h2>Resultado del último proceso ejecutado</h2>
+              <span className="log-time">{log.procesadas} factura(s) procesada(s)</span>
+            </div>
+            {log.resultados.length === 0 && <p className="log-empty">No había facturas en primer o segundo recordatorio.</p>}
+            <ul>
+              {log.resultados.map((r) => (
+                <li key={r.facturaId} className={r.exito ? 'log-ok' : 'log-error'}>
+                  <span className="log-icon" aria-hidden="true">{r.exito ? '✓' : '!'}</span>
+                  {r.exito ? (
+                    <span>
+                      <b>{r.numero}</b> · {r.cliente} · correo "{r.asuntoCorreo}" enviado a {r.email}
+                      {r.simulado ? ' (modo simulado, SMTP no configurado)' : ''} ·{' '}
+                      {ESTADO_LABELS[r.estadoAnterior]} <span className="log-arrow">→</span>{' '}
+                      <b>{ESTADO_LABELS[r.estadoNuevo]}</b>
+                    </span>
+                  ) : (
+                    <span>
+                      Error en factura <b>{r.numero}</b> de <b>{r.cliente}</b>: {r.error}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <section className="filters">
+          <div className="filters-left">
+            <select value={filtroCliente} onChange={(e) => setFiltroCliente(e.target.value)}>
+              <option value="">Todos los clientes</option>
+              {clients.map((c) => (
+                <option key={c._id} value={c._id}>
+                  {c.nombre}
+                </option>
+              ))}
+            </select>
+            <select value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value)}>
+              <option value="">Todos los estados</option>
+              {Object.entries(ESTADO_LABELS).map(([valor, label]) => (
+                <option key={valor} value={valor}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            <button className="btn-secondary" onClick={loadAll} disabled={loading}>
+              Refrescar
+            </button>
+          </div>
+          <p className="results-count">
+            Mostrando {facturasFiltradas.length} {facturasFiltradas.length === 1 ? 'factura' : 'facturas'}
+          </p>
+        </section>
+
+        <section className="table-wrap">
+          <table>
+            <thead>
               <tr>
-                <td colSpan={6} className="empty">
-                  {loading ? 'Cargando…' : 'Sin facturas para los filtros seleccionados.'}
-                </td>
+                <th>Factura</th>
+                <th>Cliente</th>
+                <th>Email</th>
+                <th>Monto</th>
+                <th>Vencimiento</th>
+                <th>Estado</th>
               </tr>
-            )}
-          </tbody>
-        </table>
-      </section>
+            </thead>
+            <tbody>
+              {facturasFiltradas.map((f) => (
+                <tr key={f._id}>
+                  <td data-label="Factura">{f.numero}</td>
+                  <td data-label="Cliente">{f.cliente?.nombre}</td>
+                  <td data-label="Email">{f.cliente?.email}</td>
+                  <td data-label="Monto">{formatMoney(f.monto)}</td>
+                  <td data-label="Vencimiento">{formatDate(f.fechaVencimiento)}</td>
+                  <td data-label="Estado">
+                    <span className={ESTADO_CLASS[f.estado]}>{ESTADO_LABELS[f.estado]}</span>
+                  </td>
+                </tr>
+              ))}
+              {facturasFiltradas.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="empty">
+                    {loading ? 'Cargando…' : 'Sin facturas para los filtros seleccionados.'}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </section>
+      </main>
     </div>
   );
 }
