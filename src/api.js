@@ -1,4 +1,8 @@
-const BASE = '/api';
+// En desarrollo, si no se define VITE_API_URL, se usa '/api' y el proxy de
+// vite.config.js redirige al backend local. En produccion (Netlify), se debe
+// definir VITE_API_URL con la URL publica del backend (Render), sin slash final.
+const API_URL = import.meta.env.VITE_API_URL || '';
+const BASE = `${API_URL}/api`;
 
 async function handle(res) {
   if (!res.ok) {

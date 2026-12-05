@@ -9,15 +9,22 @@ recordatorios y configurar el correo SMTP usado para enviarlos.
 - Node.js 18+
 - La API del backend corriendo (ver repositorio `prueba-backend`)
 
+## Variables de entorno (`.env`, ver `.env.example`)
+
+| Variable | Descripción |
+|---|---|
+| `VITE_API_URL` | URL base del backend. Vacía en desarrollo (usa el proxy de Vite hacia `http://localhost:4000`). En producción, la URL pública del backend en Render, sin slash final. |
+
 ## Instalación y uso en desarrollo
 
 ```bash
 npm install
-npm run dev     # http://localhost:5173
+cp .env.example .env    # deja VITE_API_URL vacía para usar el proxy local
+npm run dev               # http://localhost:5173
 ```
 
-En desarrollo, `vite.config.js` redirige las peticiones `/api/*` hacia
-`http://localhost:4000` (el backend local).
+En desarrollo, si `VITE_API_URL` está vacía, `vite.config.js` redirige las
+peticiones `/api/*` hacia `http://localhost:4000` (el backend local).
 
 ## Build de producción
 
@@ -32,10 +39,10 @@ Pensado para desplegarse en **Netlify**:
 
 1. Build command: `npm run build`
 2. Publish directory: `dist`
-3. Configura una variable o regla de redirect para que `/api/*` apunte a la
-   URL pública del backend desplegado en Render (por ejemplo mediante un
-   archivo `netlify.toml` con una regla de `redirects`), ya que en
-   producción no existe el proxy de Vite.
+3. Configura la variable de entorno `VITE_API_URL` en Netlify (Site settings
+   → Environment variables) con la URL pública del backend en Render, por
+   ejemplo `https://prueba-backend.onrender.com` (sin slash final). Vite la
+   incrusta en el build, así que cualquier cambio requiere un nuevo deploy.
 
 ## Funcionalidad
 
